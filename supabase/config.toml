@@ -1,0 +1,19 @@
+# Supabase CLI settings for EkSeEk. Create the hosted project in the Mumbai region (ap-south-1).
+project_id = "eksek"
+
+[auth]
+site_url = "eksek://"
+enable_signup = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+[functions.payments]
+verify_jwt = false   # Razorpay's webhook has no Supabase token; the function checks signatures and users itself
+
+[functions.class-room]
+verify_jwt = true
+
+[functions.masked-call]
+verify_jwt = true
