@@ -24,7 +24,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # GitHub's Ubuntu runners already include the Android SDK (ANDROID_HOME is set).
       - run: npm ci
       - name: Tests and type-check
         run: npm test && npx tsc --noEmit

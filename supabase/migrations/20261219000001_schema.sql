@@ -3,7 +3,7 @@
 -- and contains no contact details. Phone numbers, emails and dates of birth live in the "private"
 -- schema, which app users cannot read at all; only security-definer functions and the server touch it.
 
-create extension if not exists btree_gist;
+create extension if not exists btree_gist with schema extensions;
 create schema if not exists private;
 revoke all on schema private from public;
 
