@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Android APK on a computer with Node 22, JDK 17 and the Android SDK (ANDROID_HOME set).
+# Build the Android APK on a computer with Node 22, JDK 21 and the Android SDK (ANDROID_HOME set).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 npm ci

@@ -44,7 +44,7 @@ Demo accounts: **Aarav** (Class 10, under 18), **Neha** (19), **Meera** (Aarav's
 3. When it finishes (about 15 minutes), download **EkSeEk-apk** from the run's Artifacts, unzip, and install `app-release.apk` on an Android phone. You'll need to allow installing from unknown sources.
 
 ### Option B: your own computer
-Install Node 22, JDK 17 and Android Studio (for the Android SDK), then run `./scripts/build-apk.sh`.
+Install Node 22, JDK 21 and Android Studio (for the Android SDK), then run `./scripts/build-apk.sh`.
 
 This APK is signed with a debug key, which is fine for testing and sideloading. For the Play Store, create an upload keystore and use `eas build` or Gradle signing ([Expo docs](https://docs.expo.dev/build/introduction/)).
 
