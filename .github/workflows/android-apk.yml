@@ -9,11 +9,23 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Demo app: sample data stored on the phone, no server.
+          - flavor: demo
+            supabase_url: ''
+            supabase_key: ''
+          # Live app: talks to the Mumbai Supabase project. The publishable key is meant to ship
+          # inside the app (row-level security protects the data). Never put the service_role key here.
+          # Repo variables EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY override these.
+          - flavor: live
+            supabase_url: https://uzgqpmccmxzepnsuhhyv.supabase.co
+            supabase_key: sb_publishable_xFPqnb8fLC1TcOaqAZW6ig_r9Mt94rA
     env:
-      # Leave these empty to build the demo-mode app. Set them under
-      # Settings > Secrets and variables > Actions > Variables to build the live app.
-      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ matrix.flavor == 'live' && (vars.EXPO_PUBLIC_SUPABASE_URL || matrix.supabase_url) || '' }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ matrix.flavor == 'live' && (vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || matrix.supabase_key) || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,5 +47,5 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: EkSeEk-apk
+          name: EkSeEk-${{ matrix.flavor }}-apk
           path: android/app/build/outputs/apk/release/app-release.apk

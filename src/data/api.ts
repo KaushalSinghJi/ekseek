@@ -100,6 +100,9 @@ export function friendlyError(e: unknown): string {
     CALL_WINDOW: 'Private calls open 15 minutes before a booked class and close 15 minutes after it.',
     ALREADY_RATED: "You've already rated this class.",
     CANNOT_RATE: 'You can rate a class once it has finished.',
+    SMS_NOT_CONFIGURED: "Text-message codes aren't switched on yet. While EkSeEk is being tested, only the test phone numbers can sign in.",
+    'Token has expired or is invalid': "That code is wrong or has expired. Tap 'Use a different number' to get a new one.",
+    'Phone logins are disabled': 'Phone sign-in is switched off on the server right now.',
   };
   for (const k of Object.keys(known)) if (raw.includes(k)) return known[k];
   return raw || 'Something went wrong. Please try again.';

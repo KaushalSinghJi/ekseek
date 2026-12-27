@@ -41,7 +41,7 @@ Demo accounts: **Aarav** (Class 10, under 18), **Neha** (19), **Meera** (Aarav's
 ### Option A: GitHub (no Android tools needed)
 1. Push this folder to a GitHub repository.
 2. Open **Actions › Build Android APK › Run workflow** (it also runs on every push to `main`).
-3. When it finishes (about 15 minutes), download **EkSeEk-apk** from the run's Artifacts, unzip, and install `app-release.apk` on an Android phone. You'll need to allow installing from unknown sources.
+3. When it finishes (about 15 minutes), download **EkSeEk-live-apk** from the run's Artifacts, unzip, and install `app-release.apk` on an Android phone. You'll need to allow installing from unknown sources.
 
 ### Option B: your own computer
 Install Node 22, JDK 21 and Android Studio (for the Android SDK), then run `./scripts/build-apk.sh`.
@@ -57,7 +57,7 @@ This APK is signed with a debug key, which is fine for testing and sideloading. 
    supabase link --project-ref YOUR-PROJECT-REF
    supabase db push          # creates tables, rules and functions from supabase/migrations
    ```
-3. **Authentication › Providers › Phone**: turn it on and connect an SMS provider. Sending OTPs to Indian numbers needs DLT registration with TRAI through your SMS provider. Until that's done, use the test phone numbers in Supabase.
+3. **Authentication › Providers › Phone**: turn it on and connect an SMS provider. Sending OTPs to Indian numbers needs DLT registration with TRAI through your SMS provider. Until that's done, migration `…05_sms_hook.sql` plus the **Send SMS hook** (Authentication › Auth Hooks › `public.send_sms_hook`) let phone sign-in run with **test phone numbers** only (Authentication › Providers › Phone › *Test Phone Numbers and OTPs*, e.g. `919000000001=482915`). When the SMS provider is ready, delete the hook and connect the provider.
 4. **Database › Extensions**: enable `pg_cron`, then run this once in the SQL editor:
    `select cron.schedule('complete-finished-classes', '*/10 * * * *', 'select private.complete_finished_classes()');`
 5. Put the **Project URL** and **anon key** (Settings › API) into `.env` (from `.env.example`) for local builds, or into GitHub repo **Variables** named `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Never put the `service_role` key in the app.
