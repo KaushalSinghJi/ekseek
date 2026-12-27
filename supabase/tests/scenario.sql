@@ -89,7 +89,7 @@ select t.act(s) from ids;
 select t.expect_error(format('select demo_pay(%L)', (select id from public.bookings where student_is_minor limit 1)), 'NOT_ALLOWED');
 select t.act(p) from ids;
 select t.ok((select (demo_pay(b.id)).status = 'confirmed' from public.bookings b), 'parent pays, class confirmed');
-select t.ok(month_spend((select s from ids)) = 45000, 'month spend counts the class');
+select t.ok(month_spend((select s from ids)) = (select case when date_trunc('month', mon6 at time zone 'Asia/Kolkata') = date_trunc('month', now() at time zone 'Asia/Kolkata') then 45000 else 0 end from ids), 'month spend counts the class in the month it happens');
 
 -- chat filter, server side
 select t.act(s) from ids;
@@ -137,7 +137,7 @@ select t.ok((select c.refund = 7450 and c.teacher_payout = 6333 and c.platform_f
 
 -- earnings
 select t.act(tch) from ids;
-select t.ok((select (earnings_this_week()->>'payout')::int >= 38250 + 6333 or (select date_trunc('week', now()) > now() - interval '2 hours')), 'earnings include completed and late-cancelled classes');
+select t.ok((select (earnings_this_week()->>'payout')::int >= 38250 + 6333 or (select (date_trunc('week', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata') > now() - interval '2 hours')), 'earnings include completed and late-cancelled classes');
 reset role;
 \echo ALL SCENARIO CHECKS PASSED
 

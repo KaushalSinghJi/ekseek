@@ -25,6 +25,8 @@ export default function Account() {
           <T v="muted">{me.role === 'student' ? `Student${me.classLevel ? ' · Class ' + me.classLevel : ''}${me.isMinor ? ' · under 18' : ''}` : me.role === 'parent' ? 'Parent' : 'Teacher'}</T>
         </View>
       </Card>
+      {me.suspended ? <Note tone="danger">Your account is paused while the EkSeEk team looks into a report. You can still read your history. Write to support@eksek.in if you think this is a mistake.</Note> : null}
+      {me.isStaff && api.staff ? <Button kind="dark" title="Open team console" onPress={() => router.push('/staff')} /> : null}
       {me.role === 'student' && code ? (
         <Card style={{ gap: 6, borderWidth: 0 }}>
           <T v="h2">Family code</T>

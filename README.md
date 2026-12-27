@@ -65,6 +65,14 @@ This APK is signed with a debug key, which is fine for testing and sideloading. 
 On a test project you can skip Razorpay and confirm payments instantly:
 `update private.settings set value = 'true' where key = 'demo_payments';` (never on the production project).
 
+### Staff console (team only)
+Sign up in the live app with your own phone number (any role), then make yourself staff once in the SQL editor:
+`insert into private.staff (user_id, note) select id, 'Founder' from auth.users where phone = '91XXXXXXXXXX';`
+Account › **Open team console** then shows:
+- **Teacher checks**: open each uploaded document (every opening is logged), approve, or send back with a note the teacher sees.
+- **Safety**: user reports (dismiss / warn / strike / pause) and blocked contact-sharing attempts (digits hidden). Reading a chat needs a reason, which is logged. Three strikes pause a teacher automatically.
+- **Teacher payouts**: every Monday, *Prepare payouts* bundles last week's earnings (85%) per teacher. Pay each by UPI from the business bank account and enter the UTR to mark it paid. A class can never be paid twice.
+
 ### 2. Server functions (payments, video, calls)
 ```bash
 supabase functions deploy payments --no-verify-jwt
@@ -104,7 +112,7 @@ where teacher_payout > 0 and starts_at >= date_trunc('week', now()) group by tea
 
 ## Tests
 - `npm test`: chat filter (both directions: what must be blocked, and normal study chat that must pass), slots, IST times, minor hours, buffers, payment split, cancellations, rating reveal.
-- `supabase/tests/scenario.sql`: 48 checks on a real Postgres database, covering privacy (students can't read phone numbers, insert bookings directly or approve their own checks), booking rules, parent approval and payment, the server chat filter, payouts, hidden ratings and the server-only functions. Run it on a scratch database:
+- `supabase/tests/scenario.sql`: 48 + 37 staff checks on a real Postgres database, covering privacy (students can't read phone numbers, insert bookings directly or approve their own checks), booking rules, parent approval and payment, the server chat filter, payouts, hidden ratings and the server-only functions. Run it on a scratch database:
   ```bash
   psql -f supabase/tests/supabase_stub.sql -f supabase/migrations/20261219000001_schema.sql \
        -f supabase/migrations/20261219000002_logic.sql -f supabase/migrations/20261219000003_server_helpers.sql \

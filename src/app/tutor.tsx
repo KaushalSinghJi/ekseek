@@ -29,6 +29,7 @@ export default function Tutor() {
         <View><T v="muted">Namaste</T><T v="h1">{me.displayName}</T></View>
         <Badge label={listed ? (checks.police_check === 'approved' ? 'Verified' : 'Verified, adults only') : `${done} of 5 checks`} tone={listed ? 'safe' : 'warn'} />
       </View>
+      {me.suspended ? <Note tone="danger">Your account is paused while the EkSeEk team looks into a report, so students can't find or book you. Write to support@eksek.in if you think this is a mistake.</Note> : null}
       {!listed ? (
         <Card style={{ gap: 8, borderColor: C.safe, borderWidth: 2 }}>
           <T v="h2">Finish verification to get students</T>
@@ -76,6 +77,10 @@ export default function Tutor() {
         <Card style={{ flex: 1, borderWidth: 0 }} onPress={() => router.push('/verify')} accessibilityLabel="Verification">
           <Text style={{ fontSize: 22, color: C.safe }}>✓</Text>
           <T v="strong">Verification</T>
+        </Card>
+        <Card style={{ flex: 1, borderWidth: 0 }} onPress={() => router.push('/payouts')} accessibilityLabel="Payouts">
+          <Text style={{ fontSize: 22, color: C.ink }}>₹</Text>
+          <T v="strong">Payouts</T>
         </Card>
       </View>
       {profile ? (

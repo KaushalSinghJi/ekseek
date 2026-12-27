@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { api } from '../data';
 import { useSession } from '../session';
-import { Avatar, Badge, C, Card, Chip, Empty, ErrorNote, Loading, Screen, T, useLoad } from '../ui/kit';
+import { Avatar, Badge, C, Card, Chip, Empty, ErrorNote, Loading, Note, Screen, T, useLoad } from '../ui/kit';
 import { formatRupees, whenLabel } from '../ui/format';
 import { TabBar } from '../ui/TabBar';
 
@@ -18,6 +18,7 @@ export default function Home() {
 
   return (
     <Screen back={false} onRefresh={reload} bottom={<TabBar role="student" />}>
+      {me?.suspended ? <Note tone="danger">Your account is paused while the EkSeEk team looks into a report, so booking and messaging are off. Write to support@eksek.in if you think this is a mistake.</Note> : null}
       <View>
         <T v="muted">Namaste{me ? ', ' + me.displayName : ''}</T>
         <T v="h1">Find your teacher</T>

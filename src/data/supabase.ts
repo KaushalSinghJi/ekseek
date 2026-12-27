@@ -3,9 +3,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
-import { ApiError, type Api, type CheckoutOrder, type SignupInput } from './api';
+import { ApiError, type Api, type CheckoutOrder, type SignupInput, type StaffApi } from './api';
 import type {
-  Availability, Booking, CheckKey, CheckState, Child, ClassRoom, Me, Message, ParentSettings, Role, TeacherCard, TeacherDetail, Thread,
+  Availability, Booking, CheckKey, CheckState, Child, ClassRoom, Me, Message, ParentSettings, PayoutInfo, PendingTeacher, Role,
+  StaffFlag, StaffOverview, StaffPayouts, StaffReport, StaffThread, TeacherCard, TeacherDetail, Thread,
 } from './types';
 
 type Row = Record<string, any>;
@@ -91,8 +92,11 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
       if (!id) return null;
       const { data: p } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
       if (!p) return null;
-      const status = await rpc<{ is_minor: boolean }>('my_status');
-      return { id, role: p.role as Role, displayName: p.display_name, isMinor: !!status?.is_minor, classLevel: p.class_level, languages: p.languages ?? [] } satisfies Me;
+      const status = await rpc<{ is_minor: boolean; is_staff?: boolean; suspended?: boolean }>('my_status');
+      return {
+        id, role: p.role as Role, displayName: p.display_name, isMinor: !!status?.is_minor, classLevel: p.class_level, languages: p.languages ?? [],
+        isStaff: !!status?.is_staff, suspended: !!status?.suspended,
+      } satisfies Me;
     },
     demoPersonas: () => [],
     async signInDemo() { throw new ApiError('LIVE', 'Demo accounts are only in demo mode'); },
@@ -263,6 +267,86 @@ export function createSupabaseApi(url: string, anonKey: string): Api {
         payout: Number(r.payout), platform: Number(r.platform), nextPayoutMs: Date.parse(r.next_payout + '+05:30'),
       };
     },
+    async checkNotes() { return (await rpc<Partial<Record<CheckKey, string>>>('my_check_notes')) ?? {}; },
+    async payoutInfo() {
+      const r = await rpc<Row>('my_payouts');
+      return {
+        upiMasked: r.upi ?? null, ready: Number(r.ready ?? 0),
+        payouts: (r.payouts ?? []).map((x: Row) => ({
+          id: x.id, periodEnd: x.period_end, amount: x.amount, classes: x.classes, status: x.status,
+          paidMs: x.paid_at ? Date.parse(x.paid_at) : null, reference: x.reference ?? null,
+        })),
+      } satisfies PayoutInfo;
+    },
+    async setPayoutUpi(upi) { return rpc<string>('set_payout_upi', { p_upi: upi }); },
+    staff: null,
   };
+
+  const staff: StaffApi = {
+    async overview() {
+      const r = await rpc<Row>('staff_overview');
+      return {
+        checksWaiting: r.checks_waiting, openReports: r.open_reports, flags7d: r.flags_7d, payoutsDue: Number(r.payouts_due),
+        payoutsReady: Number(r.payouts_ready), weekBookings: r.week_bookings, weekFees: Number(r.week_fees), weekPlatform: Number(r.week_platform),
+        students: r.students, parents: r.parents, teachers: r.teachers, listedTeachers: r.listed_teachers, suspended: r.suspended,
+        testPayments: !!r.test_payments,
+      } satisfies StaffOverview;
+    },
+    async pendingChecks() {
+      const rows = await rpc<Row[]>('staff_pending_checks');
+      return (rows ?? []).map((r): PendingTeacher => ({
+        teacherId: r.teacher_id, name: r.name, joinedMs: Date.parse(r.joined_at), subjects: r.subjects ?? [], classes: r.classes ?? '',
+        bio: r.bio ?? '', checks: r.checks,
+        docs: (r.docs ?? []).map((d: Row) => ({ key: d.key, path: d.path, uploadedMs: Date.parse(d.uploaded_at) })),
+      }));
+    },
+    async documentLink(teacherId, path) {
+      await rpc('staff_log_document', { p_teacher: teacherId, p_path: path });
+      const { data, error } = await sb.storage.from('verification-docs').createSignedUrl(path, 120);
+      fail(error);
+      return data!.signedUrl;
+    },
+    async reviewCheck(teacherId, key, approve, note) {
+      await rpc('staff_review_check', { p_teacher: teacherId, p_key: key, p_approve: approve, p_note: note ?? '' });
+    },
+    async reports() {
+      const rows = await rpc<Row[]>('staff_reports');
+      return (rows ?? []).map((r): StaffReport => ({
+        id: r.id, reason: r.reason, details: r.details ?? '', createdMs: Date.parse(r.created_at), threadId: r.thread_id, bookingId: r.booking_id,
+        reporterName: r.reporter_name, reporterRole: r.reporter_role, reportedId: r.reported_id, reportedName: r.reported_name,
+        reportedRole: r.reported_role, reportedSuspended: !!r.reported_suspended, reportedStrikes: Number(r.reported_strikes ?? 0),
+        reportedReportCount: Number(r.reported_report_count ?? 0), reportedFlags30d: Number(r.reported_flags_30d ?? 0),
+      }));
+    },
+    async resolveReport(id, action, note) { await rpc('staff_resolve_report', { p_report: id, p_action: action, p_note: note }); },
+    async flags() {
+      const rows = await rpc<Row[]>('staff_flags');
+      return (rows ?? []).map((r): StaffFlag => ({
+        senderId: r.sender_id, senderName: r.sender_name, senderRole: r.sender_role, suspended: !!r.suspended, threadId: r.thread_id,
+        count30d: Number(r.count_30d), lastMs: Date.parse(r.last_at), reasons: r.reasons ?? [], lastBody: r.last_body ?? '',
+      }));
+    },
+    async thread(id, why) {
+      const r = await rpc<Row>('staff_thread', { p_thread: id, p_why: why });
+      const items = [
+        ...(r.messages ?? []).map((m: Row) => ({ id: m.id, senderId: m.sender_id, body: m.body, createdMs: Date.parse(m.created_at), blocked: false })),
+        ...(r.blocked ?? []).map((m: Row, i: number) => ({ id: 'b' + i, senderId: m.sender_id, body: m.body, createdMs: Date.parse(m.created_at), blocked: true, reason: m.reason })),
+      ].sort((a, b) => a.createdMs - b.createdMs);
+      return { student: r.student, teacher: r.teacher, items } satisfies StaffThread;
+    },
+    async suspend(userId, reason) { await rpc('staff_suspend', { p_user: userId, p_reason: reason }); },
+    async restore(userId, reason) { await rpc('staff_restore', { p_user: userId, p_reason: reason }); },
+    async payouts() {
+      const r = await rpc<Row>('staff_payouts');
+      return {
+        ready: (r.ready ?? []).map((x: Row) => ({ teacherId: x.teacher_id, name: x.name, amount: x.amount, classes: x.classes, upi: x.upi ?? null })),
+        due: (r.due ?? []).map((x: Row) => ({ id: x.id, teacherId: x.teacher_id, name: x.name, amount: x.amount, classes: x.classes, upi: x.upi, periodEnd: x.period_end })),
+        paid: (r.paid ?? []).map((x: Row) => ({ id: x.id, name: x.name, amount: x.amount, reference: x.reference, paidMs: Date.parse(x.paid_at) })),
+      } satisfies StaffPayouts;
+    },
+    async preparePayouts() { const r = await rpc<Row>('staff_prepare_payouts'); return { count: Number(r.count), total: Number(r.total) }; },
+    async markPaid(id, reference) { await rpc('staff_mark_paid', { p_payout: id, p_reference: reference }); },
+  };
+  api.staff = staff;
   return api;
 }

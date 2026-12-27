@@ -12,6 +12,8 @@ import { cancellationOutcome, isMinor, MINOR_END_MIN, MINOR_START_MIN, MIN_LEAD_
 import { generateSlots, istDateIso, istDayStartMs, istMinutes, istWeekday, nextDays } from '../lib/slots';
 
 const KEY = 'eksek-demo-v1';
+const UPI_RE = /^[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9]{1,63}$/;
+const maskUpi = (v: string) => `${v.split('@')[0].slice(0, 2)}•••@${v.split('@')[1]}`;
 const HOUR = 3600_000;
 const DAY = 86400_000;
 
@@ -28,6 +30,7 @@ type RatingRow = { bookingId: string; raterId: string; rateeId: string; stars: n
 type ThreadRow = { id: string; studentId: string; teacherId: string };
 type State = {
   me: string | null;
+  upi?: Record<string, string>;
   users: User[];
   teachers: Teacher[];
   availability: Record<string, Availability[]>;
@@ -182,7 +185,7 @@ export function createDemoApi(): Api {
     return user(s, s.me);
   };
   const minor = (u: User) => !!u.dob && isMinor(u.dob, Date.now());
-  const toMe = (u: User): Me => ({ id: u.id, role: u.role, displayName: u.name, isMinor: minor(u), classLevel: u.classLevel ?? null, languages: u.languages });
+  const toMe = (u: User): Me => ({ id: u.id, role: u.role, displayName: u.name, isMinor: minor(u), classLevel: u.classLevel ?? null, languages: u.languages, isStaff: false, suspended: false });
   const isGuardian = (s: State, parentId: string, studentId: string) => s.guardians.some((g) => g.parentId === parentId && g.studentId === studentId);
   const listed = (t: Teacher) => (['id_check', 'pan_check', 'qualification_check', 'demo_check'] as CheckKey[]).every((k) => t.checks[k] === 'approved');
   const minorsOk = (t: Teacher) => listed(t) && t.checks.police_check === 'approved';
@@ -515,6 +518,24 @@ export function createDemoApi(): Api {
       const payout = done.reduce((a, x) => a + (x.payout ?? 0), 0);
       return { weekStartMs, classes: done.filter((x) => x.status === 'completed').length, fees, payout, platform: fees - payout, nextPayoutMs: weekStartMs + 7 * DAY + 10 * HOUR };
     },
+    async checkNotes() { return {}; },
+    async payoutInfo() {
+      const s = await load(); const me = meOrThrow(s); settle(s);
+      const upi = (s.upi ??= {})[me.id];
+      const now = Date.now();
+      const weekStartMs = istDayStartMs(istDateIso(now)) - istWeekday(istDateIso(now)) * DAY;
+      const ready = s.bookings.filter((x) => x.teacherId === me.id && x.startsMs < weekStartMs && (x.payout ?? 0) > 0).reduce((a, x) => a + (x.payout ?? 0), 0);
+      return { upiMasked: upi ? maskUpi(upi) : null, ready, payouts: [] };
+    },
+    async setPayoutUpi(upi) {
+      const s = await load(); const me = meOrThrow(s);
+      if (me.role !== 'teacher') throw new ApiError('NOT_ALLOWED', 'NOT_ALLOWED');
+      const v = upi.trim().toLowerCase();
+      if (!UPI_RE.test(v)) throw new ApiError('BAD_UPI', 'BAD_UPI');
+      (s.upi ??= {})[me.id] = v; await save();
+      return maskUpi(v);
+    },
+    staff: null,
   };
   return api;
 }

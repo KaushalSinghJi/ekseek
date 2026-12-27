@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View,
+  ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -215,3 +215,21 @@ const s = StyleSheet.create({
   chip: { height: 40, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1.5, borderColor: C.line, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 12 },
 });
+
+/** A labelled text box. */
+export function Field({ label, value, onChange, placeholder, multiline, autoCapitalize = 'sentences', keyboardType }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean;
+  autoCapitalize?: 'none' | 'sentences'; keyboardType?: 'default' | 'email-address';
+}) {
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="label">{label}</T>
+      <TextInput
+        accessibilityLabel={label} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#6B7185"
+        multiline={multiline} autoCapitalize={autoCapitalize} autoCorrect={autoCapitalize !== 'none'} keyboardType={keyboardType}
+        style={{ minHeight: multiline ? 84 : 48, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: C.ink, backgroundColor: '#fff',
+          borderRadius: 12, borderWidth: 1.5, borderColor: C.line, textAlignVertical: multiline ? 'top' : 'center' }}
+      />
+    </View>
+  );
+}

@@ -1,6 +1,7 @@
 import type {
-  Availability, Booking, CheckKey, CheckState, Child, ClassRoom, Earnings, Me, Message,
-  ParentSettings, ReportReason, Role, TeacherCard, TeacherDetail, Thread,
+  Availability, Booking, CheckKey, CheckState, Child, ClassRoom, Earnings, Me, Message, ParentSettings, PayoutInfo,
+  PendingTeacher, ReportAction, ReportReason, Role, StaffFlag, StaffOverview, StaffPayouts, StaffReport, StaffThread,
+  TeacherCard, TeacherDetail, Thread,
 } from './types';
 
 export type CheckoutOrder = { orderId: string; keyId: string; amount: number; description: string };
@@ -73,6 +74,29 @@ export interface Api {
   myAvailability(): Promise<Availability[]>;
   saveAvailability(a: Availability[]): Promise<void>;
   earnings(): Promise<Earnings>;
+  checkNotes(): Promise<Partial<Record<CheckKey, string>>>;
+  payoutInfo(): Promise<PayoutInfo>;
+  setPayoutUpi(upi: string): Promise<string>;
+
+  /** The EkSeEk team's console. Only in the live app, and only for accounts listed as staff. */
+  staff: StaffApi | null;
+}
+
+export interface StaffApi {
+  overview(): Promise<StaffOverview>;
+  pendingChecks(): Promise<PendingTeacher[]>;
+  /** Logs the look, then returns a link that works for 2 minutes. */
+  documentLink(teacherId: string, path: string): Promise<string>;
+  reviewCheck(teacherId: string, key: CheckKey, approve: boolean, note?: string): Promise<void>;
+  reports(): Promise<StaffReport[]>;
+  resolveReport(id: string, action: ReportAction, note: string): Promise<void>;
+  flags(): Promise<StaffFlag[]>;
+  thread(id: string, why: string): Promise<StaffThread>;
+  suspend(userId: string, reason: string): Promise<void>;
+  restore(userId: string, reason: string): Promise<void>;
+  payouts(): Promise<StaffPayouts>;
+  preparePayouts(): Promise<{ count: number; total: number }>;
+  markPaid(payoutId: string, reference: string): Promise<void>;
 }
 
 export class ApiError extends Error {
@@ -103,6 +127,15 @@ export function friendlyError(e: unknown): string {
     SMS_NOT_CONFIGURED: "Text-message codes aren't switched on yet. While EkSeEk is being tested, only the test phone numbers can sign in.",
     'Token has expired or is invalid': "That code is wrong or has expired. Tap 'Use a different number' to get a new one.",
     'Phone logins are disabled': 'Phone sign-in is switched off on the server right now.',
+    SUSPENDED: 'Your account is paused while the EkSeEk team looks into a report. Write to support@eksek.in if you think this is a mistake.',
+    NOTE_REQUIRED: 'Please write a short note (at least 5 characters).',
+    REASON_REQUIRED: 'Please write why (at least 5 characters). It is kept in the access log.',
+    REFERENCE_REQUIRED: 'Enter the UPI transaction reference (6 to 40 characters).',
+    BAD_UPI: "That doesn't look like a UPI ID. It should look like name@bank.",
+    NOT_STAFF: 'Only the EkSeEk team can do this.',
+    NOT_SUBMITTED: 'This check has already been reviewed.',
+    ALREADY_CLOSED: 'Someone on the team has already closed this report.',
+    NO_REPORTED_USER: 'This report has no person attached, so it can only be dismissed or warned.',
   };
   for (const k of Object.keys(known)) if (raw.includes(k)) return known[k];
   return raw || 'Something went wrong. Please try again.';

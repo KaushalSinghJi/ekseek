@@ -16,6 +16,8 @@ export type Me = {
   isMinor: boolean;
   classLevel: number | null;
   languages: string[];
+  isStaff: boolean;
+  suspended: boolean;
 };
 
 export type TeacherCard = {
@@ -89,3 +91,37 @@ export type Earnings = {
 export type ReportReason = 'contact_request' | 'uncomfortable' | 'off_platform_payment' | 'no_show' | 'other';
 
 export type ClassRoom = { mode: 'demo' } | { mode: 'live'; url: string };
+
+export type PayoutRecord = { id: string; periodEnd: string; amount: number; classes: number; status: 'due' | 'paid'; paidMs: number | null; reference: string | null };
+export type PayoutInfo = { upiMasked: string | null; ready: number; payouts: PayoutRecord[] };
+
+// ---- Staff console ----
+export type StaffOverview = {
+  checksWaiting: number; openReports: number; flags7d: number; payoutsDue: number; payoutsReady: number;
+  weekBookings: number; weekFees: number; weekPlatform: number;
+  students: number; parents: number; teachers: number; listedTeachers: number; suspended: number; testPayments: boolean;
+};
+export type StaffDoc = { key: CheckKey; path: string; uploadedMs: number };
+export type PendingTeacher = {
+  teacherId: string; name: string; joinedMs: number; subjects: string[]; classes: string; bio: string;
+  checks: Record<CheckKey, CheckState>; docs: StaffDoc[];
+};
+export type ReportAction = 'dismiss' | 'warn' | 'strike' | 'suspend';
+export type StaffReport = {
+  id: string; reason: ReportReason; details: string; createdMs: number; threadId: string | null; bookingId: string | null;
+  reporterName: string; reporterRole: Role; reportedId: string | null; reportedName: string | null; reportedRole: Role | null;
+  reportedSuspended: boolean; reportedStrikes: number; reportedReportCount: number; reportedFlags30d: number;
+};
+export type StaffFlag = {
+  senderId: string; senderName: string; senderRole: Role; suspended: boolean; threadId: string;
+  count30d: number; lastMs: number; reasons: string[]; lastBody: string;
+};
+export type StaffThread = {
+  student: { id: string; name: string }; teacher: { id: string; name: string };
+  items: { id: string; senderId: string; body: string; createdMs: number; blocked: boolean; reason?: string }[];
+};
+export type StaffPayouts = {
+  ready: { teacherId: string; name: string; amount: number; classes: number; upi: string | null }[];
+  due: { id: string; teacherId: string; name: string; amount: number; classes: number; upi: string; periodEnd: string }[];
+  paid: { id: string; name: string; amount: number; reference: string; paidMs: number }[];
+};

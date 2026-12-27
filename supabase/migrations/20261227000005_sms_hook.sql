@@ -12,5 +12,9 @@ revoke all on function public.send_sms_hook(jsonb) from public, anon, authentica
 grant execute on function public.send_sms_hook(jsonb) to supabase_auth_admin;
 
 -- Finish classes every 10 minutes so they can be rated and teachers get paid.
-create extension if not exists pg_cron;
-select cron.schedule('complete-finished-classes', '*/10 * * * *', 'select private.complete_finished_classes()');
+do $$ begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('complete-finished-classes', '*/10 * * * *', 'select private.complete_finished_classes()');
+  end if;
+end $$;

@@ -15,6 +15,7 @@ const STATE_TEXT: Record<CheckState, string> = { todo: 'To do', submitted: 'Unde
 
 export default function Verify() {
   const { data: checks, error, reload, setData } = useLoad(() => api.myChecks());
+  const { data: notes } = useLoad(() => api.checkNotes(), [checks]);
   const [err, setErr] = useState('');
   if (!checks) return <Screen title="Verification">{error ? <ErrorNote error={error} onRetry={reload} /> : <Loading />}</Screen>;
   const done = Object.values(checks).filter((v) => v === 'approved').length;
@@ -33,6 +34,7 @@ export default function Verify() {
               <T v="small" style={{ fontWeight: '700', color: st === 'approved' ? C.safe : st === 'rejected' ? C.danger : st === 'submitted' ? C.accentDark : C.muted }}>{STATE_TEXT[st]}</T>
             </View>
             <T v="small">{s.detail}</T>
+            {st === 'rejected' && notes?.[s.key] ? <Note tone="warn">{`From the review team: ${notes[s.key]}`}</Note> : null}
             {can ? (
               <Button kind="safe" small title={s.action} onPress={async () => {
                 setErr('');

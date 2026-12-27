@@ -58,6 +58,7 @@ export default function Parent() {
 
   return (
     <Screen back={false} onRefresh={reload} bottom={<TabBar role="parent" />}>
+      {me?.suspended ? <Note tone="danger">Your account is paused while the EkSeEk team looks into a report, so booking and messaging are off. Write to support@eksek.in if you think this is a mistake.</Note> : null}
       <View>
         <T v="muted">Namaste{me ? ', ' + me.displayName : ''}</T>
         <T v="h1">{children.length === 1 ? `${children[0].displayName}'s learning` : 'Your family'}</T>
