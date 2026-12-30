@@ -27,17 +27,15 @@ $$;
 -- ---------- suspensions ----------
 alter table public.profiles add column suspended_at timestamptz;
 
--- A suspended teacher drops out of search. The generated columns are rebuilt to include it.
-drop policy "listed teachers are public" on public.teachers;
-alter table public.teachers drop column is_listed, drop column can_teach_minors;
+-- A suspended teacher drops out of search: the two generated columns are updated in place
+-- (Postgres 17 SET EXPRESSION), so nothing is dropped and the policies that use them stay as they are.
 alter table public.teachers add column suspended boolean not null default false;
-alter table public.teachers add column is_listed boolean generated always as (
+alter table public.teachers alter column is_listed set expression as (
   not suspended and id_check = 'approved' and pan_check = 'approved' and qualification_check = 'approved' and demo_check = 'approved'
-) stored;
-alter table public.teachers add column can_teach_minors boolean generated always as (
+);
+alter table public.teachers alter column can_teach_minors set expression as (
   not suspended and id_check = 'approved' and pan_check = 'approved' and qualification_check = 'approved' and demo_check = 'approved' and police_check = 'approved'
-) stored;
-create policy "listed teachers are public" on public.teachers for select to authenticated using (is_listed or id = auth.uid());
+);
 
 create table private.suspensions (
   id bigserial primary key,
